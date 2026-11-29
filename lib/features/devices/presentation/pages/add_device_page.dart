@@ -44,11 +44,20 @@ class _AddDevicePageState extends State<AddDevicePage> {
     }
   }
 
+  bool get _isBleSupported =>
+      Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+
   @override
   void initState() {
     super.initState();
     _requestPermissions();
-    _updateStatus("Sistem siap. Silakan isi SSID dan Sandi lalu klik Cari.");
+    if (_isBleSupported) {
+      _updateStatus("Sistem siap. Silakan isi SSID dan Sandi lalu klik Cari.");
+    } else {
+      _updateStatus(
+        "INFO: Provisioning WiFi via Bluetooth BLE hanya didukung di Android, iOS, dan macOS.",
+      );
+    }
   }
 
   Future<void> _requestPermissions() async {
@@ -62,6 +71,13 @@ class _AddDevicePageState extends State<AddDevicePage> {
   }
 
   void _startScan() async {
+    if (!_isBleSupported) {
+      _updateStatus(
+        "GAGAL: Scan Bluetooth BLE belum didukung di platform Windows/Linux. Gunakan aplikasi mobile untuk konfigurasi WiFi ESP32.",
+      );
+      return;
+    }
+
     try {
       if (Platform.isAndroid || Platform.isIOS) {
         _updateStatus("Memeriksa izin Bluetooth & Lokasi...");
@@ -384,6 +400,29 @@ class _AddDevicePageState extends State<AddDevicePage> {
                   ],
                 ),
               ),
+              if (!_isBleSupported) ...[
+                const SizedBox(height: 16),
+                NeumorphicContainer(
+                  padding: const EdgeInsets.all(16),
+                  borderRadius: 16,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.desktop_windows_rounded, color: Color(0xFFFB923C)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Mode Desktop (Windows/Linux): Fitur scan Bluetooth BLE untuk provisioning WiFi ESP32 hanya tersedia di Android, iOS, atau macOS.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.orange.shade200 : Colors.orange.shade900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               
               // Inputs WiFi

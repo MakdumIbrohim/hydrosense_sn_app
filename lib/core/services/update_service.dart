@@ -7,6 +7,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../features/settings/presentation/widgets/update_layout_widget.dart';
 
@@ -54,7 +55,9 @@ class UpdateService {
         String apkUrl = updateUrl;
         String universalUrl = '';
 
-        if (data['assets'] != null && data['assets'].length > 0) {
+        if (Platform.isAndroid &&
+            data['assets'] != null &&
+            data['assets'].length > 0) {
           for (var asset in data['assets']) {
             String assetName = asset['name'].toString().toLowerCase();
 
@@ -76,6 +79,18 @@ class UpdateService {
                 apkUrl = asset['browser_download_url'];
                 break;
               }
+            }
+          }
+        } else if (Platform.isWindows &&
+            data['assets'] != null &&
+            data['assets'].length > 0) {
+          for (var asset in data['assets']) {
+            String assetName = asset['name'].toString().toLowerCase();
+            if (assetName.contains('windows') ||
+                assetName.endsWith('.exe') ||
+                assetName.endsWith('.msix')) {
+              apkUrl = asset['browser_download_url'];
+              break;
             }
           }
         }
@@ -179,6 +194,17 @@ class _DownloadDialogWidgetState extends State<_DownloadDialogWidget> {
   CancelToken? _cancelToken;
 
   Future<void> _startDownload() async {
+    if (!Platform.isAndroid) {
+      final uri = Uri.tryParse(widget.downloadUrl);
+      if (uri != null && await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+      if (mounted) {
+        Navigator.pop(context);
+      }
+      return;
+    }
+
     // Meminta izin storage khusus Android lama, Android baru pakai folder app khusus tidak perlu,
     // tapi open_filex butuh REQUEST_INSTALL_PACKAGES (sudah ditambah di Manifest)
     setState(() {
@@ -194,7 +220,8 @@ class _DownloadDialogWidgetState extends State<_DownloadDialogWidget> {
 
     try {
       Directory? tempDir = await getExternalStorageDirectory();
-      String savePath = "${tempDir!.path}/update_v${widget.version}.apk";
+      tempDir ??= await getTemporaryDirectory();
+      String savePath = "${tempDir.path}/update_v${widget.version}.apk";
 
       Dio dio = Dio();
       await dio.download(

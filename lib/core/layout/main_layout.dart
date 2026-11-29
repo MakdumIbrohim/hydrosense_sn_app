@@ -127,6 +127,8 @@ class _MainLayoutState extends State<MainLayout> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final bool isDesktop = size.width >= 700;
+    final double contentMaxWidth = isDesktop ? 1100 : 450;
     final axis = (_alignment == Alignment.centerLeft || _alignment == Alignment.centerRight) 
         ? Axis.vertical 
         : Axis.horizontal;
@@ -135,11 +137,14 @@ class _MainLayoutState extends State<MainLayout> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
-          // Konten Utama (Dibatasi 450px di tengah layar)
+          // Konten Utama (Responsif: 450px di mobile, hingga 1100px di desktop)
           Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 450),
-              child: widget.navigationShell,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: isDesktop ? 72 : 0),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: contentMaxWidth),
+                child: widget.navigationShell,
+              ),
             ),
           ),
           // Bar Navigasi (Bebas bergerak ke ujung layar laptop/HP)
